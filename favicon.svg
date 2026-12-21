@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="16" fill="#3A1D22"/>
+  <path d="M15 56V31a17 17 0 0 1 34 0v25" fill="none" stroke="#C46A55" stroke-width="2.5"/>
+  <text x="32" y="49" text-anchor="middle" font-family="'Cormorant Garamond', Georgia, 'Times New Roman', serif" font-size="32" font-weight="600" fill="#F7E6DF">E</text>
+</svg>

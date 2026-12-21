@@ -1,0 +1,4 @@
+# Original source images (not needed on the live site)
+*.png.png
+empty-room.png
+finished-room.png
