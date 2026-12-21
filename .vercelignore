@@ -1,4 +1,8 @@
-# Original source images (not needed on the live site)
-*.png.png
-empty-room.png
-finished-room.png
+# Source images and one-time asset scripts (not needed on the live site)
+/empty-room.png
+/stage-2-walls.png
+/stage-3-floor.png
+/stage-4-bed.png
+/finished-room.png
+/scripts
+/hero.mp4

@@ -33,13 +33,22 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&amp;display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&amp;display=swap"></noscript>
 
-  <!-- Hero images: the first frame (empty room) is preloaded at high priority. The finished
-       room is preloaded at low priority so it never competes with the first paint, and is
-       ready well before the reveal starts. -->
-  <link rel="preload" as="image" type="image/webp" href="assets/empty-room-1920.webp"
-        imagesrcset="assets/empty-room-960.webp 960w, assets/empty-room-1920.webp 1920w" imagesizes="100vw" fetchpriority="high">
-  <link rel="preload" as="image" type="image/webp" href="assets/finished-room-1920.webp"
-        imagesrcset="assets/finished-room-960.webp 960w, assets/finished-room-1920.webp 1920w" imagesizes="100vw" fetchpriority="low">
+  <!-- Hero: stage 1 is the first frame (high priority); the other stages and the
+       soft diff masks are preloaded at low priority so the assembly is ready to play. -->
+  <link rel="preload" as="image" type="image/webp" href="assets/stages/stage-1-1920.webp"
+        imagesrcset="assets/stages/stage-1-960.webp 960w, assets/stages/stage-1-1920.webp 1920w" imagesizes="100vw" fetchpriority="high">
+  <link rel="preload" as="image" type="image/webp" href="assets/stages/stage-2-1920.webp"
+        imagesrcset="assets/stages/stage-2-960.webp 960w, assets/stages/stage-2-1920.webp 1920w" imagesizes="100vw" fetchpriority="low">
+  <link rel="preload" as="image" type="image/webp" href="assets/stages/stage-3-1920.webp"
+        imagesrcset="assets/stages/stage-3-960.webp 960w, assets/stages/stage-3-1920.webp 1920w" imagesizes="100vw" fetchpriority="low">
+  <link rel="preload" as="image" type="image/webp" href="assets/stages/stage-4-1920.webp"
+        imagesrcset="assets/stages/stage-4-960.webp 960w, assets/stages/stage-4-1920.webp 1920w" imagesizes="100vw" fetchpriority="low">
+  <link rel="preload" as="image" type="image/webp" href="assets/stages/stage-5-1920.webp"
+        imagesrcset="assets/stages/stage-5-960.webp 960w, assets/stages/stage-5-1920.webp 1920w" imagesizes="100vw" fetchpriority="low">
+  <link rel="preload" as="image" type="image/webp" href="assets/stages/mask-1-2.webp" fetchpriority="low">
+  <link rel="preload" as="image" type="image/webp" href="assets/stages/mask-2-3.webp" fetchpriority="low">
+  <link rel="preload" as="image" type="image/webp" href="assets/stages/mask-3-4.webp" fetchpriority="low">
+  <link rel="preload" as="image" type="image/webp" href="assets/stages/mask-4-5.webp" fetchpriority="low">
 
   <link rel="stylesheet" href="css/style.css">
 
@@ -103,34 +112,58 @@
   </header>
 
   <main id="main">
-    <!-- ============ HERO: scroll-driven room transformation ============ -->
+    <!-- ============ HERO: the room assembles as you scroll ============
+         5 photos of the same room (assets/stages/stage-1..5). Each step appears only
+         where the room actually changes, using soft diff masks (mask-1-2 … mask-4-5).
+         Optional: assets/frames/manifest.json switches to a canvas frame sequence. -->
     <section class="hero" id="top" aria-labelledby="hero-title">
       <div class="hero__sticky">
         <div class="hero__stage">
-          <div class="hero__media">
-            <picture class="hero__layer hero__layer--empty">
-              <source type="image/webp" srcset="assets/empty-room-960.webp 960w, assets/empty-room-1920.webp 1920w" sizes="100vw">
-              <img src="assets/empty-room-1920.jpg" srcset="assets/empty-room-960.jpg 960w, assets/empty-room-1920.jpg 1920w" sizes="100vw"
-                   width="1920" height="1220" alt="An unfinished bedroom: bare drywall, a concrete floor and a single bare bulb" fetchpriority="high" decoding="async">
-            </picture>
-            <picture class="hero__layer hero__layer--finished">
-              <source type="image/webp" srcset="assets/finished-room-960.webp 960w, assets/finished-room-1920.webp 1920w" sizes="100vw">
-              <img src="assets/finished-room-1920.jpg" srcset="assets/finished-room-960.jpg 960w, assets/finished-room-1920.jpg 1920w" sizes="100vw"
-                   width="1920" height="1220" alt="The same bedroom finished: blush panelled walls, a terracotta arch, a velvet bed and a brass chandelier" fetchpriority="low" decoding="async">
-            </picture>
-            <!-- Optional video mode: main.js fills this in if assets/hero.mp4 exists -->
-            <video class="hero__video" muted playsinline preload="none" aria-hidden="true" tabindex="-1" hidden></video>
+          <div class="hero__camera">
+            <div class="hero__frame">
+              <picture class="hero__layer" data-stage="1" aria-hidden="true">
+                <source type="image/webp" srcset="assets/stages/stage-1-960.webp 960w, assets/stages/stage-1-1920.webp 1920w" sizes="100vw">
+                <img src="assets/stages/stage-1-1920.jpg" srcset="assets/stages/stage-1-960.jpg 960w, assets/stages/stage-1-1920.jpg 1920w" sizes="100vw"
+                     width="1920" height="1220" alt="" fetchpriority="high" decoding="async">
+              </picture>
+              <picture class="hero__layer" data-stage="2" aria-hidden="true">
+                <source type="image/webp" srcset="assets/stages/stage-2-960.webp 960w, assets/stages/stage-2-1920.webp 1920w" sizes="100vw">
+                <img src="assets/stages/stage-2-1920.jpg" srcset="assets/stages/stage-2-960.jpg 960w, assets/stages/stage-2-1920.jpg 1920w" sizes="100vw"
+                     width="1920" height="1220" alt="" fetchpriority="low" decoding="async">
+              </picture>
+              <picture class="hero__layer" data-stage="3" aria-hidden="true">
+                <source type="image/webp" srcset="assets/stages/stage-3-960.webp 960w, assets/stages/stage-3-1920.webp 1920w" sizes="100vw">
+                <img src="assets/stages/stage-3-1920.jpg" srcset="assets/stages/stage-3-960.jpg 960w, assets/stages/stage-3-1920.jpg 1920w" sizes="100vw"
+                     width="1920" height="1220" alt="" fetchpriority="low" decoding="async">
+              </picture>
+              <picture class="hero__layer" data-stage="4" aria-hidden="true">
+                <source type="image/webp" srcset="assets/stages/stage-4-960.webp 960w, assets/stages/stage-4-1920.webp 1920w" sizes="100vw">
+                <img src="assets/stages/stage-4-1920.jpg" srcset="assets/stages/stage-4-960.jpg 960w, assets/stages/stage-4-1920.jpg 1920w" sizes="100vw"
+                     width="1920" height="1220" alt="" fetchpriority="low" decoding="async">
+              </picture>
+              <picture class="hero__layer" data-stage="5">
+                <source type="image/webp" srcset="assets/stages/stage-5-960.webp 960w, assets/stages/stage-5-1920.webp 1920w" sizes="100vw">
+                <img src="assets/stages/stage-5-1920.jpg" srcset="assets/stages/stage-5-960.jpg 960w, assets/stages/stage-5-1920.jpg 1920w" sizes="100vw"
+                     width="1920" height="1220" alt="A finished bedroom: blush panelled walls, a terracotta arch with a velvet channel-tufted bed, a brass chandelier, glowing bedside lamps, herringbone floors and sheer drapes" fetchpriority="low" decoding="async">
+              </picture>
+              <div class="hero__bloom" aria-hidden="true"></div>
+              <canvas class="hero__canvas" aria-hidden="true" hidden></canvas>
+            </div>
           </div>
+          <div class="hero__scrim" aria-hidden="true"></div>
 
           <div class="hero__progress" aria-hidden="true">
-            <div class="hero__stage-row">
-              <span class="hero__stage-num">01 / 07</span>
+            <p class="hero__stage-row">
+              <span class="hero__stage-num">01 / 05</span>
               <span class="hero__stage-label">Bare shell</span>
-            </div>
+            </p>
             <div class="hero__bar"><span class="hero__bar-fill"></span></div>
           </div>
 
-          <p class="hero__hint" aria-hidden="true">Scroll to transform</p>
+          <div class="hero__cue" aria-hidden="true">
+            <span>Scroll</span>
+            <span class="hero__cue-line"></span>
+          </div>
         </div>
 
         <div class="hero__content">
@@ -232,13 +265,13 @@
 
         <div class="ba" style="--pos: 50%">
           <picture class="ba__img ba__img--after">
-            <source type="image/webp" srcset="assets/finished-room-960.webp 960w, assets/finished-room-1920.webp 1920w" sizes="(min-width: 1240px) 1200px, 94vw">
-            <img src="assets/finished-room-960.jpg" srcset="assets/finished-room-960.jpg 960w, assets/finished-room-1920.jpg 1920w" sizes="(min-width: 1240px) 1200px, 94vw"
+            <source type="image/webp" srcset="assets/stages/stage-5-960.webp 960w, assets/stages/stage-5-1920.webp 1920w" sizes="(min-width: 1240px) 1200px, 94vw">
+            <img src="assets/stages/stage-5-960.jpg" srcset="assets/stages/stage-5-960.jpg 960w, assets/stages/stage-5-1920.jpg 1920w" sizes="(min-width: 1240px) 1200px, 94vw"
                  width="1920" height="1220" alt="After: the finished bedroom with blush panelling and a velvet bed" loading="lazy" decoding="async">
           </picture>
           <picture class="ba__img ba__img--before">
-            <source type="image/webp" srcset="assets/empty-room-960.webp 960w, assets/empty-room-1920.webp 1920w" sizes="(min-width: 1240px) 1200px, 94vw">
-            <img src="assets/empty-room-960.jpg" srcset="assets/empty-room-960.jpg 960w, assets/empty-room-1920.jpg 1920w" sizes="(min-width: 1240px) 1200px, 94vw"
+            <source type="image/webp" srcset="assets/stages/stage-1-960.webp 960w, assets/stages/stage-1-1920.webp 1920w" sizes="(min-width: 1240px) 1200px, 94vw">
+            <img src="assets/stages/stage-1-960.jpg" srcset="assets/stages/stage-1-960.jpg 960w, assets/stages/stage-1-1920.jpg 1920w" sizes="(min-width: 1240px) 1200px, 94vw"
                  width="1920" height="1220" alt="Before: the bedroom as a bare shell" loading="lazy" decoding="async">
           </picture>
           <span class="ba__tag ba__tag--before" aria-hidden="true">Before</span>
@@ -496,6 +529,8 @@
     </div>
   </footer>
 
+  <!-- Lenis smooth scroll (pinned version, integrity-checked). The site works without it. -->
+  <script src="https://unpkg.com/@studio-freight/lenis@1.0.42/dist/lenis.min.js" integrity="sha384-li4UtcFCH6QeUqR4JyV58/VgTprMuz9aauj+oWtew7V4Y7ZVjnvz5px9Y3UCG0Ea" crossorigin="anonymous" defer></script>
   <script src="js/main.js" defer></script>
 </body>
 </html>

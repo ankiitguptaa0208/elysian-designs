@@ -1,0 +1,12 @@
+{
+  "name": "elysian-designs-scripts",
+  "private": true,
+  "description": "One-time asset scripts. Not needed to run or deploy the site.",
+  "scripts": {
+    "stages": "node build-stages.js",
+    "frames-manifest": "node make-frame-manifest.js"
+  },
+  "devDependencies": {
+    "sharp": "^0.33.5"
+  }
+}

@@ -8,16 +8,18 @@ A one-page website for an interior design studio. It is plain HTML, CSS and Java
 index.html        The whole page (all text lives here)
 404.html          "Page not found" page
 css/style.css     Colours, fonts and layout
-js/main.js        Scroll effect, menu, before/after slider, contact form
-assets/           Images (and an optional hero.mp4)
+js/main.js        Hero animation, smooth scroll, menu, before/after slider, contact form
+assets/stages/    The 5 hero photos (stage-1 … stage-5) and their soft "diff masks"
+assets/og-image.jpg  Picture shown when the link is shared
 favicon.svg       Browser tab icon
 robots.txt        Tells search engines they may index the site
 sitemap.xml       List of pages for search engines
 vercel.json       Settings for Vercel (clean URLs, image caching)
 .htaccess         Settings for Hostinger (404 page, caching)
+scripts/          One-time tools for making hero images (not part of the website)
 ```
 
-`empty-room.png.png` and `finished-room.png.png` are the original images. The site does not use them, so you don't need to upload them.
+The `.png` files in the main folder (`empty-room.png`, `stage-2-walls.png`, `stage-3-floor.png`, `stage-4-bed.png`, `finished-room.png`) are the original photos. The live site does not use them, and neither does the `scripts` folder. Don't upload them to Hostinger. Vercel skips them automatically.
 
 ---
 
@@ -114,34 +116,61 @@ Each project card has a coloured placeholder. To use a real photo:
 
 > Images in `assets/` are cached by browsers for a long time. If you **replace** an image, give the new file a **new name** (e.g. `juhu-v2.webp`) so visitors see the new one straight away.
 
-### Hero images (the scroll effect)
+### Hero: how the room "assembles"
 
-The hero uses `assets/empty-room-*` and `assets/finished-room-*`. To use your own pair, the two photos **must be taken from exactly the same spot with the same framing**. Export each one at 1920 px and 960 px wide as both `.webp` and `.jpg`, keeping the same file names. If your bed or focal point sits elsewhere in the frame, change `--mx` / `--my` (where the reveal starts) under `.hero` in `css/style.css`.
+As visitors scroll, the hero builds the room in four steps from five photos taken from the same spot:
+
+| Stage | Photo | Label |
+|---|---|---|
+| 1 | `empty-room.png` | Bare shell |
+| 2 | `stage-2-walls.png` | Walls and panelling |
+| 3 | `stage-3-floor.png` | Flooring and drapes |
+| 4 | `stage-4-bed.png` | The bed |
+| 5 | `finished-room.png` | Styled and lit |
+
+Each step only appears where the room actually changes. A script compares each pair of photos and saves a soft black-and-white **diff mask**: white where something changed, black where it stayed the same. The new stage then builds across just those areas, so there is never a see-through bed floating over the old floor.
+
+**To use your own photos:**
+1. The five photos must have **exactly the same camera position and framing**. They can be the same size or slightly different, because the script resizes them to match the first one.
+2. Save them in the main folder with the names above, replacing the old ones.
+3. Install [Node.js](https://nodejs.org), open a terminal in the `scripts` folder and run:
+   ```
+   npm install
+   node build-stages.js
+   ```
+   This crops off the bottom-right watermark area (the right ~11% of the width), exports every stage to `assets/stages/` at 1920 px and 960 px wide (WebP and JPG), creates `mask-1-2.webp` … `mask-4-5.webp`, and refreshes `assets/og-image.jpg`. It prints how much of the frame changes at each step.
+4. Delete the `scripts/node_modules` folder afterwards, then upload `assets/stages/` again.
+
+If your photos have no watermark, set `CROP_W_RATIO = 1` near the top of `scripts/build-stages.js`. To change the stage names, edit the `STAGES` list in `js/main.js`.
 
 ---
 
-## 6. Use a video for the hero instead (optional)
+## 6. Make the hero even more realistic with a video (optional)
 
-If you have a "before → after" transformation video (like the Instagram reels):
+If you have a real "before → after" transformation video, like the Instagram reels, the hero can play it frame by frame as visitors scroll. This uses the same technique as Apple's product pages: a sequence of still frames drawn on a canvas. It is much smoother than scrubbing a video file.
 
-1. Name it **`hero.mp4`** and put it in the `assets` folder.
-2. Upload it. That's all.
+1. Install [ffmpeg](https://ffmpeg.org). Put your video in the main folder as `hero.mp4`, and create the folder `assets/frames`.
+2. In a terminal in the main folder, turn the video into frames:
+   ```
+   ffmpeg -i hero.mp4 -vf "fps=24,scale=1600:-2" -c:v libwebp -quality 75 assets/frames/frame-%04d.webp
+   ```
+   Aim for about 120 frames, which is a 5-second clip at 24 fps. If there are many more, lower `fps`.
+3. Create the list of frames the site reads (this needs Node.js, but no extra install):
+   ```
+   node scripts/make-frame-manifest.js
+   ```
+   This writes `assets/frames/manifest.json`.
+4. Upload the `assets/frames` folder.
 
-The site checks for `assets/hero.mp4` when the page loads. If the file is there, the video replaces the image reveal and plays forwards and backwards as visitors scroll. It never autoplays and has no sound. If the file is missing, the image reveal is used.
+When `assets/frames/manifest.json` exists, the site uses the frame sequence. Otherwise it uses the five photos. To remove the video mode, delete `assets/frames`.
 
-Tips for a smooth video:
-- Keep it short (5–10 seconds), 1920 px wide or smaller, and under about 8 MB.
-- For the smoothest scrubbing, export it with a keyframe on every frame. With [ffmpeg](https://ffmpeg.org):
-  ```
-  ffmpeg -i input.mp4 -an -vf "scale=1920:-2" -c:v libx264 -crf 24 -g 1 -movflags +faststart assets/hero.mp4
-  ```
-
-If you never plan to use a video, set `HERO_VIDEO_AUTODETECT = false` at the top of `js/main.js`. This skips the check, which otherwise appears in the browser console as a harmless "404" line when there is no video.
+If you never plan to use frames, set `FRAMES_AUTODETECT = false` at the top of `js/main.js`. This skips the check, which otherwise appears in the browser console as a harmless "404" line.
 
 ---
 
 ## Good to know
 
-- **Reduced motion:** visitors who turn on "reduce motion" on their device see the finished room straight away, without the scroll effect.
-- **Mobile:** on phones the headline sits above the room and the same reveal plays as you scroll.
+- **Smooth scrolling:** on computers, scrolling glides with [Lenis](https://github.com/darkroomengineering/lenis), a small library loaded from unpkg.com. On phones and tablets the normal touch scrolling is kept, because it already feels smooth. If Lenis can't load, the site still works with normal scrolling.
+- **Reduced motion:** visitors who turn on "reduce motion" on their device get normal scrolling and see the finished room straight away, without the animation.
+- **Mobile:** on phones the headline sits above the room, and the same step-by-step assembly plays as you scroll.
 - **Search engines:** after going live, add your site in [Google Search Console](https://search.google.com/search-console) and submit `https://your-domain.com/sitemap.xml`.
