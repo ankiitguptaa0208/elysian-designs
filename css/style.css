@@ -30,6 +30,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: var(--nav-h); /* in-page links land below the sticky nav */
+  scrollbar-gutter: stable;         /* no sideways jump while the hero holds the page */
 }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
@@ -277,16 +278,15 @@ body.menu-open .site-header {
    - everything else stays pixel-identical.
    ========================================================= */
 .hero {
-  --ratio: 1190 / 756;   /* stage image aspect (main.js updates it in frame mode) */
+  --ratio: 1190 / 756;   /* stage image aspect (main.js updates it for a video) */
   --fx: 0.5;             /* horizontal focus when the image is cropped (0 = left, 1 = right) */
   --fy: 0.5;
   position: relative;
-  height: 500vh;         /* scroll distance for the whole assembly */
   background: var(--blush);
 }
+/* One screen tall: the first scroll plays the assembly in place (main.js) */
 .hero__sticky {
-  position: sticky;
-  top: 0;
+  position: relative;
   height: 100vh;
   height: 100svh;
   overflow: hidden;
@@ -318,7 +318,7 @@ body.menu-open .site-header {
 }
 .hero__layer,
 .hero__layer img,
-.hero__canvas,
+.hero__video,
 .hero__bloom {
   position: absolute;
   inset: 0;
@@ -329,25 +329,24 @@ body.menu-open .site-header {
 .hero__layer { opacity: 0; visibility: hidden; }
 .hero__layer[data-stage="1"] { opacity: 1; visibility: visible; } /* shown until the effect is ready */
 
-/* The incoming stage is built in place, never cross-faded as a whole photo:
-     mask = (diff mask ∩ soft directional sweep) ∪ fill
-   - diff mask: only the areas that really change between the two photos
-   - sweep (--s 0→1): the change builds across the room with a soft leading edge,
-     so pixels are either built or not yet built (no translucent furniture)
-   - fill (--fill 0→1): at the very end, the rest of the frame, for a seamless hand-off */
+/* The incoming photo's "rest" (walls, floor… minus the moving objects):
+     mask = (rest diff mask ∩ soft directional sweep) ∪ fill
+   - sweep: --s 0→1 with an edge of --e, direction --dir (set per step by JS)
+   - fill: --fill 0→1 at the very end, for a seamless hand-off to the full photo */
 .hero__layer.is-incoming {
   --s: 0;
+  --e: 12%;
   --fill: 0;
   --dir: to top;
   visibility: visible;
-  will-change: opacity, transform, filter;
+  will-change: opacity, filter;
   -webkit-mask-image:
     linear-gradient(rgba(0, 0, 0, var(--fill)), rgba(0, 0, 0, var(--fill))),
-    linear-gradient(var(--dir), #000 calc(var(--s) * 122% - 22%), transparent calc(var(--s) * 122%)),
+    linear-gradient(var(--dir), #000 calc(var(--s) * (100% + var(--e)) - var(--e)), transparent calc(var(--s) * (100% + var(--e)))),
     var(--mask);
           mask-image:
     linear-gradient(rgba(0, 0, 0, var(--fill)), rgba(0, 0, 0, var(--fill))),
-    linear-gradient(var(--dir), #000 calc(var(--s) * 122% - 22%), transparent calc(var(--s) * 122%)),
+    linear-gradient(var(--dir), #000 calc(var(--s) * (100% + var(--e)) - var(--e)), transparent calc(var(--s) * (100% + var(--e)))),
     var(--mask);
   -webkit-mask-composite: source-over, source-in, source-over;
           mask-composite: add, intersect, add;
@@ -356,10 +355,52 @@ body.menu-open .site-header {
   -webkit-mask-repeat: no-repeat;
           mask-repeat: no-repeat;
 }
-.hero__layer[data-stage="2"] { --mask: url("../assets/stages/mask-1-2.webp"); --dir: to left; }   /* walls: across the room, from the arch side */
-.hero__layer[data-stage="3"] { --mask: url("../assets/stages/mask-2-3.webp"); --dir: to top; }    /* floor + drapes: front to back */
-.hero__layer[data-stage="4"] { --mask: url("../assets/stages/mask-3-4.webp"); --dir: to top; }    /* bed: from the floor up */
-.hero__layer[data-stage="5"] { --mask: url("../assets/stages/mask-4-5.webp"); --dir: to bottom; } /* lights + styling: from the ceiling down */
+.hero__layer[data-stage="2"] { --mask: url("../assets/stages/mask-1-2.webp"); }
+.hero__layer[data-stage="3"] { --mask: url("../assets/stages/mask-2-3.webp"); }
+.hero__layer[data-stage="4"] { --mask: url("../assets/stages/mask-3-4.webp"); }
+.hero__layer[data-stage="5"] { --mask: url("../assets/stages/mask-4-5.webp"); }
+
+/* Moving objects for the active step (built by main.js) */
+.hero__step {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.hero__piece {
+  --a: 0%;
+  --b: 0%;
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  will-change: transform, opacity;
+  -webkit-mask-size: 100% 100%;
+          mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+          mask-repeat: no-repeat;
+}
+.hero__piece img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Clean wall/ceiling patch where an object will land */
+.hero__plate {
+  position: absolute;
+  opacity: 0;
+}
+/* Soft contact shadow as the bed lands */
+.hero__shadow {
+  position: absolute;
+  left: 43%;
+  top: 84%;
+  width: 46%;
+  height: 14%;
+  opacity: 0;
+  background: radial-gradient(closest-side, rgba(40, 18, 20, .55), rgba(40, 18, 20, 0));
+  filter: blur(4px);
+}
 
 /* Warm light bloom around the chandelier, sconces and lamps (stage 4 → 5) */
 .hero__bloom {
@@ -373,8 +414,10 @@ body.menu-open .site-header {
     radial-gradient(ellipse 4% 8% at 56% 41%, rgba(255, 210, 150, .4), rgba(255, 210, 150, 0) 70%),
     radial-gradient(ellipse 4% 8% at 91.5% 40%, rgba(255, 210, 150, .4), rgba(255, 210, 150, 0) 70%);
 }
-.hero.is-frames .hero__layer,
-.hero.is-frames .hero__bloom { display: none; }
+.hero__video { object-fit: fill; }
+.hero.is-video .hero__layer,
+.hero.is-video .hero__step,
+.hero.is-video .hero__bloom { display: none; }
 
 /* Legibility: soft blush scrim on the left (and a whisper at the top for the nav) */
 .hero__scrim {
@@ -539,12 +582,14 @@ body.menu-open .site-header {
 
 /* Reduced motion: finished room, not sticky, no assembly */
 @media (prefers-reduced-motion: reduce) {
-  .hero { height: auto; }
-  .hero__sticky { position: relative; min-height: 100svh; height: auto; }
+  .hero__sticky { min-height: 100svh; height: auto; }
+  .hero__video { display: none; }
   .hero__camera { transform: none !important; }
   .hero__layer { opacity: 0 !important; visibility: hidden !important; }
   .hero__layer[data-stage="5"] { opacity: 1 !important; visibility: visible !important; filter: none !important; transform: none !important; -webkit-mask-image: none !important; mask-image: none !important; }
   .hero__bloom { opacity: .8 !important; }
+  .hero__step { display: none !important; }
+  .hero__frame { filter: none !important; }
   .hero__cue { display: none; }
   .hero__cue-line::after { animation: none; }
 }

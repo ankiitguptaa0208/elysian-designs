@@ -118,7 +118,9 @@ Each project card has a coloured placeholder. To use a real photo:
 
 ### Hero: how the room "assembles"
 
-As visitors scroll, the hero builds the room in four steps from five photos taken from the same spot:
+The page opens on the bare room. The visitor's **first scroll** (mouse wheel, swipe, or the arrow or space key) plays the whole transformation once, in about 4 seconds. The page stays still while it plays, then normal scrolling continues. Visitors can press **Esc** to skip it. To make it faster or slower, change `HERO_PLAY_MS` at the top of `js/main.js` (4000 = 4 seconds).
+
+The animation builds the room in four steps from five photos taken from the same spot:
 
 | Stage | Photo | Label |
 |---|---|---|
@@ -143,28 +145,44 @@ Each step only appears where the room actually changes. A script compares each p
 
 If your photos have no watermark, set `CROP_W_RATIO = 1` near the top of `scripts/build-stages.js`. To change the stage names, edit the `STAGES` list in `js/main.js`.
 
+**Moving pieces.** Some objects move on their own instead of just appearing:
+
+| Step | What happens |
+|---|---|
+| 1 → 2 | The walls sweep in from right to left. Each wall light pops in with a small glint. |
+| 2 → 3 | The floor rolls in from front to back. The curtain rod draws across and the drapes unfurl. |
+| 3 → 4 | The rug unrolls and the nightstands rise. The bed drops in and settles, with a soft shadow under it. |
+| 4 → 5 | The chandelier lowers and swings, then the ceiling plasters in. The chair, lamps and bedding arrive, and the lights flicker on. |
+
+Each moving object has its own mask, `piece-<step>-<id>.webp`. A few objects also have a **clean plate**, `plate-<step>-<id>.webp`: a patch of the new wall without the object, so there is no old wall showing behind something that is still moving in. Both files come from the same `node build-stages.js` run.
+
+- To change **which area counts as an object**, edit the `PIECES` list in `scripts/build-stages.js`. Positions are fractions of the picture: 0 is the left or top edge and 1 is the right or bottom edge. Then run the script again.
+- To change **how and when an object moves**, edit the `STEPS` list in `js/main.js`. Its settings:
+  - `fx` sets the kind of movement: `sweep`, `rise`, `unfurl`, `pop`, `grow`, `drop`, `lower` or `settle`.
+  - `t` sets when the object moves, as `[start, end]` within its step, from 0 to 1.
+  - `rest` controls everything in the step that is not a named object.
+
+If you swap in completely different photos, the object positions will no longer line up. The simplest fix is to make every step a plain sweep:
+
+1. Empty the `PIECES` list in `scripts/build-stages.js`.
+2. Run the script again.
+3. Empty each step's `pieces` and `plates` lists in `js/main.js`.
+
 ---
 
-## 6. Make the hero even more realistic with a video (optional)
+## 6. Play your own transformation video instead (optional)
 
-If you have a real "before → after" transformation video, like the Instagram reels, the hero can play it frame by frame as visitors scroll. This uses the same technique as Apple's product pages: a sequence of still frames drawn on a canvas. It is much smoother than scrubbing a video file.
+If you have a real "before → after" transformation video, like the Instagram reels, the hero can play it instead of the photo animation. For example, you can make one with an AI video tool such as Kling, Runway or Veo, using `empty-room.png` as the first frame and `finished-room.png` as the last.
 
-1. Install [ffmpeg](https://ffmpeg.org). Put your video in the main folder as `hero.mp4`, and create the folder `assets/frames`.
-2. In a terminal in the main folder, turn the video into frames:
-   ```
-   ffmpeg -i hero.mp4 -vf "fps=24,scale=1600:-2" -c:v libwebp -quality 75 assets/frames/frame-%04d.webp
-   ```
-   Aim for about 120 frames, which is a 5-second clip at 24 fps. If there are many more, lower `fps`.
-3. Create the list of frames the site reads (this needs Node.js, but no extra install):
-   ```
-   node scripts/make-frame-manifest.js
-   ```
-   This writes `assets/frames/manifest.json`.
-4. Upload the `assets/frames` folder.
+1. Keep the clip short: about 5–8 seconds, landscape, with no sound.
+2. Name it `hero.mp4` and put it in the `assets` folder, so the file is `assets/hero.mp4`.
+3. Upload it with the rest of the site.
 
-When `assets/frames/manifest.json` exists, the site uses the frame sequence. Otherwise it uses the five photos. To remove the video mode, delete `assets/frames`.
+That's all. The first scroll then plays your video once, and it stops on its last frame. If the file is missing, or the browser can't play it, the site uses the photo animation instead.
 
-If you never plan to use frames, set `FRAMES_AUTODETECT = false` at the top of `js/main.js`. This skips the check, which otherwise appears in the browser console as a harmless "404" line.
+- **Size:** aim for under about 4 MB, so it starts quickly on phones. A width of 1600 px is plenty.
+- **Labels and progress bar:** the five stage labels under the room follow the same timing as the photo animation. Each step takes about a fifth of the clip.
+- **Turning the check off:** if you never plan to use a video, set `HERO_VIDEO = ""` at the top of `js/main.js`. This skips the check, which otherwise appears in the browser console as a harmless "404" line.
 
 ---
 
@@ -172,5 +190,5 @@ If you never plan to use frames, set `FRAMES_AUTODETECT = false` at the top of `
 
 - **Smooth scrolling:** on computers, scrolling glides with [Lenis](https://github.com/darkroomengineering/lenis), a small library loaded from unpkg.com. On phones and tablets the normal touch scrolling is kept, because it already feels smooth. If Lenis can't load, the site still works with normal scrolling.
 - **Reduced motion:** visitors who turn on "reduce motion" on their device get normal scrolling and see the finished room straight away, without the animation.
-- **Mobile:** on phones the headline sits above the room, and the same step-by-step assembly plays as you scroll.
+- **Mobile:** on phones the headline sits above the room, and the first swipe plays the same animation.
 - **Search engines:** after going live, add your site in [Google Search Console](https://search.google.com/search-console) and submit `https://your-domain.com/sitemap.xml`.
